@@ -23,9 +23,9 @@ def validate_dataframe(raw):
              .withColumn("field_count", F.size("fields")))
     errors = [F.when(F.col("field_count") != n, F.lit("SCHEMA_FIELD_COUNT"))]
     for i, c in enumerate(COLUMNS):
-        tok = F.col("fields").getItem(i)
+        tok = F.get(F.col("fields"), i)
         is_null_tok = tok.isNull() | tok.isin(*NULL_TOKENS)
-        df = df.withColumn(c, F.when(is_null_tok, F.lit(None).cast("double")).otherwise(tok.cast("double")))
+        df = df.withColumn(c, F.when(is_null_tok, F.lit(None).cast("double")).otherwise(F.expr(f"try_cast(get(fields, {i}) as double)")))
         col, (lo, hi) = F.col(c), RANGES[c]
         errors += [
             F.when(~is_null_tok & col.isNull(), F.lit(f"TYPE_ERROR:{c}")),                       # schema/type
